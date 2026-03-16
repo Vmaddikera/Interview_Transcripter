@@ -5,7 +5,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
-
+.cursor
 # Data and outputs (optional: remove if you want to track sample data)
 data/transcripts/*.json
 data/audio/*
