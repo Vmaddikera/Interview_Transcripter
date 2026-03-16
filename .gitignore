@@ -1,0 +1,17 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Data and outputs (optional: remove if you want to track sample data)
+data/transcripts/*.json
+data/audio/*
+
+# Config with secrets (keep token out of repo)
+# If your HF token is in config.yaml, either:
+# - don’t commit config.yaml and use env vars, or
+# - add config.yaml to .gitignore and commit a config.example.yaml
+config.yaml

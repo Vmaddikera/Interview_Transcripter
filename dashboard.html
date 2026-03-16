@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SST — Interview Intelligence</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --accent: #6ee7b7;
+    --accent2: #818cf8;
+    --accent3: #f472b6;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --danger: #f87171;
+    --warn: #fbbf24;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .logo { display: flex; align-items: center; gap: .75rem; }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .9rem; color: #0d0f14;
+  }
+  .logo-text { font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; }
+  .logo-text span { color: var(--accent); }
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    color: var(--muted);
+  }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 0;
+    overflow: hidden;
+    height: calc(100vh - 65px);
+  }
+
+  /* ── Left panel ── */
+  .panel-left {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--surface);
+  }
+  .panel-section { padding: 1.5rem; border-bottom: 1px solid var(--border); }
+  .panel-section:last-child { border-bottom: none; flex: 1; }
+  .section-title {
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(110,231,183,.04);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+  }
+  .upload-icon { font-size: 2rem; margin-bottom: .75rem; }
+  .upload-zone h3 { font-size: .95rem; font-weight: 600; margin-bottom: .35rem; }
+  .upload-zone p { font-size: .78rem; color: var(--muted); }
+  .upload-zone .formats {
+    margin-top: .75rem;
+    display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center;
+  }
+  .fmt-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem;
+    padding: .15rem .5rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+  }
+
+  /* ── Upload btn ── */
+  .btn {
+    width: 100%;
+    padding: .75rem 1.25rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    transition: all .2s;
+    margin-top: 1rem;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #34d399);
+    color: #0d0f14;
+  }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+  /* ── Status pill ── */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .3rem .75rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+  }
+  .status-pill .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+  .status-queued    { background: rgba(251,191,36,.12); color: var(--warn); }
+  .status-queued .dot { background: var(--warn); }
+  .status-processing { background: rgba(129,140,248,.12); color: var(--accent2); }
+  .status-processing .dot { background: var(--accent2); animation: pulse 1s infinite; }
+  .status-completed { background: rgba(110,231,183,.12); color: var(--accent); }
+  .status-completed .dot { background: var(--accent); }
+  .status-failed    { background: rgba(248,113,113,.12); color: var(--danger); }
+  .status-failed .dot { background: var(--danger); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Meeting list ── */
+  .meeting-item {
+    padding: .85rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s;
+    border: 1px solid transparent;
+    margin-bottom: .4rem;
+  }
+  .meeting-item:hover { background: var(--surface2); }
+  .meeting-item.active {
+    background: var(--surface2);
+    border-color: var(--accent);
+  }
+  .meeting-item-name {
+    font-size: .85rem;
+    font-weight: 600;
+    margin-bottom: .3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meeting-item-meta {
+    display: flex; align-items: center; gap: .6rem;
+    font-size: .72rem; color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── Right panel ── */
+  .panel-right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+
+  
+  
+  /* ── Empty state ── */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 3rem;
+  }
+  .empty-state .icon { font-size: 3.5rem; opacity: .3; }
+  .empty-state h2 { font-size: 1.1rem; font-weight: 600; color: var(--text); opacity: .5; }
+  .empty-state p { font-size: .85rem; max-width: 300px; }
+
+  /* ── Transcript view ── */
+  .transcript-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .transcript-header {
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .transcript-header h2 { font-size: 1rem; font-weight: 700; margin-bottom: .4rem; }
+  .transcript-header-meta {
+    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+    font-size: .75rem; color: var(--muted); font-family: 'DM Mono', monospace;
+  }
+  .header-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+  .btn-sm {
+    padding: .4rem .9rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    padding: 0 2rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .tab {
+    padding: .8rem 1.25rem;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all .15s;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Tab content ── */
+  .tab-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem 2rem;
+  }
+
+  /* ── Segments ── */
+  .segment {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    align-items: flex-start;
+  }
+  .segment-speaker-col { flex-shrink: 0; width: 110px; text-align: right; padding-top: .1rem; }
+  .speaker-tag {
+    display: inline-block;
+    font-size: .7rem;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    padding: .2rem .55rem;
+    border-radius: 5px;
+  }
+  .segment-body { flex: 1; }
+  .segment-text { font-size: .92rem; line-height: 1.65; }
+  .segment-time {
+    font-size: .68rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: .2rem;
+  }
+
+  /* Speaker colour palette */
+  .spk-0 { background: rgba(110,231,183,.15); color: var(--accent); }
+  .spk-1 { background: rgba(129,140,248,.15); color: var(--accent2); }
+  .spk-2 { background: rgba(244,114,182,.15); color: var(--accent3); }
+  .spk-3 { background: rgba(251,191,36,.15); color: var(--warn); }
+  .spk-4 { background: rgba(96,165,250,.15); color: #60a5fa; }
+  .spk-x { background: rgba(100,116,139,.15); color: var(--muted); }
+
+  /* ── Summary ── */
+  .summary-overview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    font-size: .9rem;
+    line-height: 1.7;
+  }
+
+  .summary-section { margin-bottom: 1.5rem; }
+  .summary-section-title {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .75rem;
+  }
+  .summary-list { list-style: none; }
+  .summary-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .65rem .9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    margin-bottom: .45rem;
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .summary-list li::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: .45rem;
+  }
+  .action-items li::before { background: var(--accent); }
+  .decisions li::before { background: var(--accent2); }
+  .topics li::before { background: var(--accent3); }
+
+  /* ── Processing overlay ── */
+  .processing-overlay {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 3rem;
+    text-align: center;
+  }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing-overlay h3 { font-size: 1.1rem; font-weight: 700; }
+  .processing-overlay p { font-size: .85rem; color: var(--muted); max-width: 320px; }
+  .progress-steps { display: flex; flex-direction: column; gap: .5rem; margin-top: .5rem; }
+  .step {
+    display: flex; align-items: center; gap: .75rem;
+    font-size: .82rem; color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    padding: .5rem .9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    min-width: 260px;
+    text-align: left;
+  }
+  .step.done { color: var(--accent); border-color: rgba(110,231,183,.3); }
+  .step.active { color: var(--accent2); border-color: rgba(129,140,248,.3); }
+  .step-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  /* ── Error banner ── */
+  .error-banner {
+    background: rgba(248,113,113,.08);
+    border: 1px solid rgba(248,113,113,.3);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    color: var(--danger);
+    font-size: .85rem;
+    margin: 1rem 2rem;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+  /* ── File selected state ── */
+  .file-selected {
+    display: flex; align-items: center; gap: .75rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .75rem 1rem;
+    margin-top: .75rem;
+    font-size: .82rem;
+  }
+  .file-selected .file-icon { font-size: 1.2rem; }
+  .file-selected-name { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-clear { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  .file-clear:hover { color: var(--danger); }
+
+  .hidden { display: none !important; }
+
+  /* ── Candidate insights (summary) ── */
+  .strengths li::before { background: var(--accent); }
+  .concerns li::before { background: var(--danger); }
+  .summary-recommendation {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .9rem 1.25rem;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <div class="logo-text">SST <span>Interview Intelligence</span></div>
+  </div>
+  <span class="badge" id="serverStatus">● connecting…</span>
+</header>
+
+<main>
+  <!-- ── Left panel ── -->
+  <div class="panel-left">
+
+    <!-- Upload -->
+    <div class="panel-section" id="uploadSection">
+      <div class="section-title">Upload Interview Recording</div>
+      <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".mp3,.wav,.m4a,.ogg,.flac,.opus,.mp4,.mkv,.mov,.avi,.webm" />
+        <div class="upload-icon">🎙️</div>
+        <h3>Drop audio file here</h3>
+        <p>or click to browse</p>
+        <div class="formats">
+          <span class="fmt-tag">mp3</span><span class="fmt-tag">wav</span>
+          <span class="fmt-tag">m4a</span><span class="fmt-tag">mp4</span>
+          <span class="fmt-tag">ogg</span><span class="fmt-tag">flac</span>
+        </div>
+      </div>
+      <div class="file-selected hidden" id="fileSelected">
+        <span class="file-icon">🎵</span>
+        <span class="file-selected-name" id="fileSelectedName"></span>
+        <span class="file-clear" id="fileClear" title="Remove">✕</span>
+      </div>
+      <button class="btn btn-primary" id="uploadBtn" disabled>Transcribe Recording</button>
+    </div>
+
+    <!-- Recordings list -->
+    <div class="panel-section" style="flex:1; overflow-y:auto;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+        <div class="section-title" style="margin-bottom:0">Recent Recordings</div>
+        <button class="btn-sm" id="refreshBtn" title="Refresh list">↻ Refresh</button>
+      </div>
+      <div id="meetingList">
+        <div style="color:var(--muted); font-size:.82rem; text-align:center; padding:1.5rem;">
+          No recordings yet
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Right panel ── -->
+  <div class="panel-right" id="rightPanel">
+
+    <div class="empty-state" id="emptyState">
+      <div class="icon">📋</div>
+      <h2>No recording selected</h2>
+      <p>Upload an interview recording or select one from the list on the left.</p>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const API = '';  // same origin
+
+// ── State ─────────────────────────────────────────────────────────────────
+let selectedFile = null;
+let activeMeetingId = null;
+let pollTimer = null;
+let activeTab = 'transcript';
+const speakerMap = {};
+const speakerColors = ['spk-0','spk-1','spk-2','spk-3','spk-4'];
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const dropZone     = document.getElementById('dropZone');
+const fileInput    = document.getElementById('fileInput');
+const fileSelected = document.getElementById('fileSelected');
+const fileSelName  = document.getElementById('fileSelectedName');
+const fileClear    = document.getElementById('fileClear');
+const uploadBtn    = document.getElementById('uploadBtn');
+const meetingList  = document.getElementById('meetingList');
+const refreshBtn   = document.getElementById('refreshBtn');
+const rightPanel   = document.getElementById('rightPanel');
+const emptyState   = document.getElementById('emptyState');
+const serverStatus = document.getElementById('serverStatus');
+
+// ── Health check ───────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/health`);
+    if (r.ok) {
+      serverStatus.textContent = '● online';
+      serverStatus.style.color = '#6ee7b7';
+    } else throw new Error();
+  } catch {
+    serverStatus.textContent = '● offline';
+    serverStatus.style.color = '#f87171';
+  }
+}
+
+// ── File selection ─────────────────────────────────────────────────────────
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) setFile(fileInput.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+});
+
+function setFile(f) {
+  selectedFile = f;
+  fileSelName.textContent = f.name;
+  fileSelected.classList.remove('hidden');
+  uploadBtn.disabled = false;
+}
+
+fileClear.addEventListener('click', () => {
+  selectedFile = null;
+  fileInput.value = '';
+  fileSelected.classList.add('hidden');
+  uploadBtn.disabled = true;
+});
+
+// ── Upload ─────────────────────────────────────────────────────────────────
+uploadBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+
+  uploadBtn.disabled = true;
+  uploadBtn.textContent = 'Uploading…';
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+
+  try {
+    const r = await fetch(`${API}/api/v1/recorded/upload`, { method: 'POST', body: form });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Upload failed');
+
+    uploadBtn.textContent = 'Transcribe Recording';
+    selectedFile = null;
+    fileInput.value = '';
+    fileSelected.classList.add('hidden');
+    uploadBtn.disabled = true;
+
+    await loadMeetings();
+    openMeeting(data.meeting_id);
+  } catch (err) {
+    uploadBtn.textContent = 'Transcribe Recording';
+    uploadBtn.disabled = false;
+    showRightError(`Upload failed: ${err.message}`);
+  }
+});
+
+// ── Meeting list ───────────────────────────────────────────────────────────
+async function loadMeetings() {
+  try {
+    const r = await fetch(`${API}/api/v1/recorded/`);
+    const meetings = await r.json();
+    renderMeetingList(meetings);
+  } catch {
+    meetingList.innerHTML = '<div style="color:var(--muted);font-size:.82rem;text-align:center;padding:1rem;">Could not load recordings</div>';
+  }
+}
+
+function renderMeetingList(meetings) {
+  if (!meetings.length) {
+    meetingList.innerHTML = '<div style="color:var(--muted);font-size:.82rem;text-align:center;padding:1.5rem;">No recordings yet</div>';
+    return;
+  }
+  meetingList.innerHTML = meetings.map(m => `
+    <div class="meeting-item ${m.meeting_id === activeMeetingId ? 'active' : ''}"
+         onclick="openMeeting('${m.meeting_id}')">
+      <div class="meeting-item-name">${m.meeting_id}</div>
+      <div class="meeting-item-meta">
+        <span class="status-pill status-${m.status}">
+          <span class="dot"></span>${m.status}
+        </span>
+        ${m.duration_seconds ? `<span>${fmtDuration(m.duration_seconds)}</span>` : ''}
+        ${m.segment_count ? `<span>${m.segment_count} segments</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+refreshBtn.addEventListener('click', loadMeetings);
+
+// ── Open meeting ───────────────────────────────────────────────────────────
+function openMeeting(id) {
+  activeMeetingId = id;
+  clearInterval(pollTimer);
+  loadMeetings();  // refresh list to highlight active
+  renderLoading(id);
+  pollMeeting(id);
+}
+
+async function pollMeeting(id) {
+  try {
+    const r = await fetch(`${API}/api/v1/recorded/${id}`);
+    const data = await r.json();
+
+    if (data.status === 'completed') {
+      clearInterval(pollTimer);
+      renderTranscript(data);
+      loadMeetings();
+    } else if (data.status === 'failed') {
+      clearInterval(pollTimer);
+      renderFailed(data);
+      loadMeetings();
+    } else {
+      // still processing — poll every 4 seconds
+      renderLoading(id, data.status);
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => pollMeeting(id), 4000);
+    }
+  } catch (err) {
+    clearInterval(pollTimer);
+    showRightError(`Could not reach server: ${err.message}`);
+  }
+}
+
+// ── Right panel renderers ──────────────────────────────────────────────────
+function renderLoading(id, status = 'queued') {
+  const steps = [
+    { label: 'Normalize audio (ffmpeg)',     key: 'normalize' },
+    { label: 'Speech detection (Silero VAD)',key: 'vad' },
+    { label: 'Transcribe (WhisperX)',        key: 'transcribe' },
+    { label: 'Diarize speakers (pyannote)',  key: 'diarize' },
+    { label: 'Clean & align transcript',    key: 'clean' },
+    { label: 'Summarize (local LLM)',        key: 'summarize' },
+  ];
+
+  const isProcessing = status === 'processing';
+
+  rightPanel.innerHTML = `
+    <div class="transcript-header">
+      <div>
+        <h2>${id}</h2>
+        <div class="transcript-header-meta">
+          <span class="status-pill status-${status}"><span class="dot"></span>${status}</span>
+        </div>
+      </div>
+    </div>
+    <div class="processing-overlay">
+      <div class="spinner"></div>
+      <h3>${isProcessing ? 'Processing your recording…' : 'Queued for processing…'}</h3>
+      <p>This may take a few minutes depending on the file length and your hardware.</p>
+      <div class="progress-steps">
+        ${steps.map((s, i) => `
+          <div class="step ${isProcessing && i === 0 ? 'active' : ''}">
+            <span class="step-icon">${isProcessing && i === 0 ? '⚙️' : '○'}</span>
+            ${s.label}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderFailed(data) {
+  rightPanel.innerHTML = `
+    <div class="transcript-header">
+      <div>
+        <h2>${data.meeting_id}</h2>
+        <div class="transcript-header-meta">
+          <span class="status-pill status-failed"><span class="dot"></span>failed</span>
+        </div>
+      </div>
+    </div>
+    <div class="error-banner" style="margin:2rem;">
+      <span>⚠️</span>
+      <div>
+        <strong>Processing failed</strong><br/>
+        <span style="font-family:'DM Mono',monospace;font-size:.8rem;">${escHtml(data.error || 'Unknown error')}</span>
+      </div>
+    </div>
+  `;
+}
+
+function showRightError(msg) {
+  rightPanel.innerHTML = `
+    <div class="error-banner" style="margin:2rem;">
+      <span>⚠️</span><div>${escHtml(msg)}</div>
+    </div>
+  `;
+}
+
+function renderTranscript(data) {
+  const hasSummary = data.summary && data.summary.overview;
+  const hasDiarization = data.segments.some(s => s.speaker);
+
+  rightPanel.innerHTML = `
+    <div class="transcript-header">
+      <div>
+        <h2>${data.meeting_id}</h2>
+        <div class="transcript-header-meta">
+          <span class="status-pill status-completed"><span class="dot"></span>completed</span>
+          ${data.language ? `<span>🌐 ${data.language.toUpperCase()}</span>` : ''}
+          ${data.duration_seconds ? `<span>⏱ ${fmtDuration(data.duration_seconds)}</span>` : ''}
+          ${hasDiarization ? `<span>👥 ${countSpeakers(data.segments)} speakers</span>` : ''}
+          <span>📝 ${data.segments.length} segments</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-sm" onclick="copyTranscript()">⎘ Copy</button>
+        <button class="btn-sm" onclick="downloadJSON('${data.meeting_id}')">↓ JSON</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab ${activeTab === 'transcript' ? 'active' : ''}" onclick="switchTab('transcript')">Transcript</div>
+      ${hasSummary ? `<div class="tab ${activeTab === 'summary' ? 'active' : ''}" onclick="switchTab('summary')">Summary</div>` : ''}
+    </div>
+    <div class="tab-content" id="tabContent">
+      ${activeTab === 'transcript' ? renderSegments(data.segments) : renderSummary(data.summary)}
+    </div>
+  `;
+
+  // store for copy
+  window._currentTranscript = data;
+}
+
+function renderSegments(segments) {
+  if (!segments.length) return '<p style="color:var(--muted);font-size:.88rem;">No segments found.</p>';
+
+  return segments.map(seg => {
+    const spkClass = getSpeakerClass(seg.speaker);
+    const start = fmtTime(seg.start);
+    const end   = fmtTime(seg.end);
+    return `
+      <div class="segment">
+        <div class="segment-speaker-col">
+          <span class="speaker-tag ${spkClass}">${seg.speaker || 'UNKNOWN'}</span>
+        </div>
+        <div class="segment-body">
+          <div class="segment-text">${escHtml(seg.text)}</div>
+          <div class="segment-time">${start} → ${end}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSummary(summary) {
+  if (!summary) return '<p style="color:var(--muted);">No summary available.</p>';
+  return `
+    ${summary.overview ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Overview</div>
+        <div class="summary-overview">${escHtml(summary.overview)}</div>
+      </div>
+    ` : ''}
+    ${summary.recommendation ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Recommendation</div>
+        <div class="summary-recommendation">${escHtml(summary.recommendation)}</div>
+      </div>
+    ` : ''}
+    ${summary.strengths?.length ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Strengths</div>
+        <ul class="summary-list strengths">
+          ${summary.strengths.map(s => `<li>${escHtml(s)}</li>`).join('')}
+        </ul>
+      </div>
+    ` : ''}
+    ${summary.concerns?.length ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Concerns</div>
+        <ul class="summary-list concerns">
+          ${summary.concerns.map(c => `<li>${escHtml(c)}</li>`).join('')}
+        </ul>
+      </div>
+    ` : ''}
+    ${summary.action_items?.length ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Action Items</div>
+        <ul class="summary-list action-items">
+          ${summary.action_items.map(a => `<li>${escHtml(a)}</li>`).join('')}
+        </ul>
+      </div>
+    ` : ''}
+    ${summary.decisions?.length ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Decisions</div>
+        <ul class="summary-list decisions">
+          ${summary.decisions.map(d => `<li>${escHtml(d)}</li>`).join('')}
+        </ul>
+      </div>
+    ` : ''}
+    ${summary.topics?.length ? `
+      <div class="summary-section">
+        <div class="summary-section-title">Topics Discussed</div>
+        <ul class="summary-list topics">
+          ${summary.topics.map(t => `<li>${escHtml(t)}</li>`).join('')}
+        </ul>
+      </div>
+    ` : ''}
+  `;
+}
+
+// ── Tab switch ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  if (window._currentTranscript) renderTranscript(window._currentTranscript);
+}
+
+// ── Actions ────────────────────────────────────────────────────────────────
+function copyTranscript() {
+  if (!window._currentTranscript) return;
+  const lines = window._currentTranscript.segments.map(s =>
+    `[${fmtTime(s.start)}] ${s.speaker || 'UNKNOWN'}: ${s.text}`
+  ).join('\n');
+  navigator.clipboard.writeText(lines).then(() => alert('Transcript copied to clipboard'));
+}
+
+function downloadJSON(id) {
+  if (!window._currentTranscript) return;
+  const blob = new Blob([JSON.stringify(window._currentTranscript, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${id}.json`;
+  a.click();
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function getSpeakerClass(speaker) {
+  if (!speaker) return 'spk-x';
+  if (!(speaker in speakerMap)) {
+    const idx = Object.keys(speakerMap).length;
+    speakerMap[speaker] = speakerColors[idx % speakerColors.length];
+  }
+  return speakerMap[speaker];
+}
+
+function countSpeakers(segments) {
+  return new Set(segments.map(s => s.speaker).filter(Boolean)).size;
+}
+
+function fmtTime(seconds) {
+  if (seconds == null) return '?';
+  const m = Math.floor(seconds / 60);
+  const s = (seconds % 60).toFixed(1).padStart(4, '0');
+  return `${m}:${s}`;
+}
+
+function fmtDuration(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  if (h) return `${h}h ${m}m`;
+  if (m) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+checkHealth();
+setInterval(checkHealth, 30000);
+loadMeetings();
+</script>
+</body>
+</html>
